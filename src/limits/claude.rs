@@ -6,6 +6,7 @@ use std::time::SystemTime;
 
 use serde_json::Value;
 
+use super::cache::{Cache, FetchOutcome};
 use super::{Period, Source, Tool, Usage, Window, files, newest, parse_time, retry_after};
 
 const USAGE_URL: &str = "https://api.anthropic.com/api/oauth/usage";
@@ -24,46 +25,46 @@ pub struct Reader {
 }
 
 impl Reader {
-    pub fn read(&mut self, agent: &ureq::Agent, now: i64) -> Option<Usage> {
-        if now >= self.ask_after {
-            let (usage, wait) = self.ask(agent, now);
-            if usage.is_some() {
-                self.live = usage;
-            }
-            self.ask_after = now + wait;
+    pub fn cached(&mut self, cache: &Cache, now: i64) -> Option<Usage> {
+        cache.adopt(Tool::Claude, now, &mut self.live, &mut self.ask_after);
+        if self.plan.is_none() {
+            self.plan = self.live.as_ref().and_then(|usage| usage.plan.clone());
         }
+        self.best()
+    }
+
+    pub fn read(&mut self, agent: &ureq::Agent, cache: &Cache, now: i64) -> (Option<Usage>, bool) {
+        let mut plan = self.plan.clone();
+        let busy = cache.refresh(
+            Tool::Claude,
+            now,
+            &mut self.live,
+            &mut self.ask_after,
+            |_| {
+                let (usage, found_plan, wait) = ask_live(agent, now);
+                if found_plan.is_some() {
+                    plan = found_plan;
+                }
+                FetchOutcome {
+                    usage,
+                    ask_after: now + wait,
+                }
+            },
+        );
+        if plan.is_some() {
+            self.plan = plan;
+        } else if self.plan.is_none() {
+            self.plan = self.live.as_ref().and_then(|usage| usage.plan.clone());
+        }
+        (self.best(), busy)
+    }
+
+    fn best(&mut self) -> Option<Usage> {
         let mut saved = self.saved();
         if let Some(saved) = &mut saved {
             saved.plan = self.plan.clone();
         }
         newest(self.live.clone(), saved)
-    }
-
-    /// The live figures, and how long to wait before asking again.
-    fn ask(&mut self, agent: &ureq::Agent, now: i64) -> (Option<Usage>, i64) {
-        let Some(login) = login() else {
-            return (None, retry_after(0));
-        };
-        self.plan = login.plan.clone();
-        // Claude Code renews its login while it runs; vitals never does.
-        if login.expires_at <= (now + 60) * 1000 {
-            return (None, 60);
-        }
-        let answer = agent
-            .get(USAGE_URL)
-            .header("Authorization", &format!("Bearer {}", login.token))
-            .header("anthropic-beta", OAUTH_BETA)
-            .header("Content-Type", "application/json")
-            .call();
-        let Ok(mut response) = answer else {
-            return (None, retry_after(0));
-        };
-        let status = response.status().as_u16();
-        let usage = (status == 200)
-            .then(|| response.body_mut().read_json::<Value>().ok())
-            .flatten()
-            .and_then(|body| parse(&body, Source::Live, now, login.plan));
-        (usage, retry_after(status))
     }
 
     /// The figures Claude Code saved the last time it showed them, read again
@@ -80,6 +81,33 @@ impl Reader {
         }
         self.saved.as_ref().and_then(|(_, usage)| usage.clone())
     }
+}
+
+/// The live figures, known plan, and how long to wait before asking again.
+fn ask_live(agent: &ureq::Agent, now: i64) -> (Option<Usage>, Option<String>, i64) {
+    let Some(login) = login() else {
+        return (None, None, retry_after(0));
+    };
+    let plan = login.plan.clone();
+    // Claude Code renews its login while it runs; vitals never does.
+    if login.expires_at <= (now + 60) * 1000 {
+        return (None, plan, 60);
+    }
+    let answer = agent
+        .get(USAGE_URL)
+        .header("Authorization", &format!("Bearer {}", login.token))
+        .header("anthropic-beta", OAUTH_BETA)
+        .header("Content-Type", "application/json")
+        .call();
+    let Ok(mut response) = answer else {
+        return (None, plan, retry_after(0));
+    };
+    let status = response.status().as_u16();
+    let usage = (status == 200)
+        .then(|| response.body_mut().read_json::<Value>().ok())
+        .flatten()
+        .and_then(|body| parse(&body, Source::Live, now, plan.clone()));
+    (usage, plan, retry_after(status))
 }
 
 /// Claude Code's folder: `$CLAUDE_CONFIG_DIR`, or `~/.claude`.

@@ -7,6 +7,7 @@ use std::time::SystemTime;
 use chrono::{Datelike, Local};
 use serde_json::Value;
 
+use super::cache::{Cache, FetchOutcome};
 use super::{
     Period, Source, Tool, Usage, Window, files, newest, parse_time, plan_name, retry_after,
 };
@@ -30,16 +31,30 @@ pub struct Reader {
 }
 
 impl Reader {
-    pub fn read(&mut self, agent: &ureq::Agent, now: i64) -> Option<Usage> {
+    pub fn cached(&mut self, cache: &Cache, now: i64) -> Option<Usage> {
         let home = home()?;
-        if now >= self.ask_after {
-            let (usage, wait) = ask(agent, &home, now);
-            if usage.is_some() {
-                self.live = usage;
-            }
-            self.ask_after = now + wait;
-        }
+        cache.adopt(Tool::Codex, now, &mut self.live, &mut self.ask_after);
         newest(self.live.clone(), self.saved(&home))
+    }
+
+    pub fn read(&mut self, agent: &ureq::Agent, cache: &Cache, now: i64) -> (Option<Usage>, bool) {
+        let Some(home) = home() else {
+            return (None, false);
+        };
+        let busy = cache.refresh(
+            Tool::Codex,
+            now,
+            &mut self.live,
+            &mut self.ask_after,
+            |_| {
+                let (usage, wait) = ask(agent, &home, now);
+                FetchOutcome {
+                    usage,
+                    ask_after: now + wait,
+                }
+            },
+        );
+        (newest(self.live.clone(), self.saved(&home)), busy)
     }
 
     /// The last figures a session saved, read again only when a session file changes.

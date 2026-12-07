@@ -8,6 +8,7 @@
 //! stand in.
 
 mod antigravity;
+mod cache;
 mod claude;
 mod codex;
 mod files;
@@ -16,14 +17,18 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use serde::{Deserialize, Serialize};
+
 /// How often the figures are read again. The addresses are asked less often.
 const EVERY: Duration = Duration::from_secs(30);
+/// Short pause when another copy of vitals is actively refreshing a tool.
+const FAST_RETRY: Duration = Duration::from_secs(3);
 /// Seconds a live reading still counts as just asked. Older than this, the
 /// tool has not renewed its login for a while, so the figures are shown with
 /// their age instead of the live badge.
 pub const LIVE_FRESH_SECS: i64 = 300;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Tool {
     Claude,
     Codex,
@@ -47,10 +52,18 @@ impl Tool {
             Self::Antigravity => "AGY",
         }
     }
+
+    pub(crate) fn cache_key(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::Codex => "codex",
+            Self::Antigravity => "antigravity",
+        }
+    }
 }
 
 /// How long a limit counts usage before it starts over.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Period {
     /// The 5-hour window a session opens.
     Session,
@@ -72,7 +85,7 @@ impl Period {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Window {
     pub period: Period,
     /// Share used, from 0 to 1.
@@ -83,7 +96,7 @@ pub struct Window {
     pub model: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Source {
     /// Asked just now at the tool's own address.
     Live,
@@ -91,7 +104,7 @@ pub enum Source {
     Saved,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Usage {
     pub tool: Tool,
     /// "Max 20x", "Plus".
@@ -113,12 +126,24 @@ pub fn spawn<T: Send + 'static>(
 ) {
     thread::spawn(move || {
         let agent = agent();
-        let mut readers = Readers::default();
-        loop {
-            if wanted && sender.send(wrap(readers.read(&agent))).is_err() {
+        let mut readers = Readers::new(cache::Cache::default_disk());
+        if wanted {
+            let initial = readers.cached();
+            if !initial.is_empty() && sender.send(wrap(initial)).is_err() {
                 return;
             }
-            match changes.recv_timeout(EVERY) {
+        }
+        loop {
+            let wait = if wanted {
+                let (limits, in_flight) = readers.read(&agent);
+                if sender.send(wrap(limits)).is_err() {
+                    return;
+                }
+                if in_flight { FAST_RETRY } else { EVERY }
+            } else {
+                EVERY
+            };
+            match changes.recv_timeout(wait) {
                 Ok(now_wanted) => wanted = now_wanted,
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -129,30 +154,58 @@ pub fn spawn<T: Send + 'static>(
 
 /// Reads the limits once, for a snapshot.
 pub fn read_once() -> Vec<Usage> {
-    Readers::default().read(&agent())
+    Readers::new(cache::Cache::default_disk()).read(&agent()).0
 }
 
-#[derive(Default)]
 struct Readers {
+    cache: cache::Cache,
     claude: claude::Reader,
     codex: codex::Reader,
     antigravity: antigravity::Reader,
 }
 
 impl Readers {
-    fn read(&mut self, agent: &ureq::Agent) -> Vec<Usage> {
+    fn new(cache: cache::Cache) -> Self {
+        Self {
+            cache,
+            claude: claude::Reader::default(),
+            codex: codex::Reader::default(),
+            antigravity: antigravity::Reader::default(),
+        }
+    }
+
+    /// Reads whatever is already saved on disk without waiting for network or CLI calls.
+    fn cached(&mut self) -> Vec<Usage> {
         let now = unix_now();
+        [
+            self.claude.cached(&self.cache, now),
+            self.codex.cached(&self.cache, now),
+            self.antigravity.cached(&self.cache, now),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+
+    fn read(&mut self, agent: &ureq::Agent) -> (Vec<Usage>, bool) {
+        let now = unix_now();
+        let cache = &self.cache;
         let (claude, codex, antigravity) = thread::scope(|scope| {
-            let claude = scope.spawn(|| self.claude.read(agent, now));
-            let codex = scope.spawn(|| self.codex.read(agent, now));
-            let antigravity = scope.spawn(|| self.antigravity.read(now));
+            let claude = scope.spawn(|| self.claude.read(agent, cache, now));
+            let codex = scope.spawn(|| self.codex.read(agent, cache, now));
+            let antigravity = scope.spawn(|| self.antigravity.read(cache, now));
             (
-                claude.join().ok().flatten(),
-                codex.join().ok().flatten(),
-                antigravity.join().ok().flatten(),
+                claude.join().ok().unwrap_or((None, false)),
+                codex.join().ok().unwrap_or((None, false)),
+                antigravity.join().ok().unwrap_or((None, false)),
             )
         });
-        [claude, codex, antigravity].into_iter().flatten().collect()
+        let in_flight = claude.1 || codex.1 || antigravity.1;
+        let usages = [claude.0, codex.0, antigravity.0]
+            .into_iter()
+            .flatten()
+            .collect();
+        (usages, in_flight)
     }
 }
 

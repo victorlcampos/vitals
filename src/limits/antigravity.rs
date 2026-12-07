@@ -9,13 +9,18 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use super::cache::{Cache, FetchOutcome};
 use super::{Period, Source, Tool, Usage, Window, files, parse_time, retry_after, unix_now};
 
 /// Seconds `agy usage --json` is given before it is killed.
-const TIMEOUT: Duration = Duration::from_secs(15);
+const TIMEOUT: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(50);
 /// Cap on stdout so a misbehaving program cannot eat memory.
 const MAX_OUTPUT: u64 = 1024 * 1024;
+/// Seconds before retrying after a transient CLI failure when no reading exists yet.
+const RETRY_INITIAL_SECS: i64 = 30;
+/// Seconds before retrying after a transient CLI failure when a cached reading exists.
+const RETRY_REFRESH_SECS: i64 = 60;
 
 #[derive(Default)]
 pub struct Reader {
@@ -25,10 +30,27 @@ pub struct Reader {
 }
 
 impl Reader {
-    pub fn read(&mut self, now: i64) -> Option<Usage> {
-        self.read_with(now, ask)
+    pub fn cached(&mut self, cache: &Cache, now: i64) -> Option<Usage> {
+        find_binary()?;
+        cache.adopt(Tool::Antigravity, now, &mut self.live, &mut self.ask_after);
+        self.live.clone()
     }
 
+    pub fn read(&mut self, cache: &Cache, now: i64) -> (Option<Usage>, bool) {
+        let Some(program) = find_binary() else {
+            return (None, false);
+        };
+        let busy = cache.refresh(
+            Tool::Antigravity,
+            now,
+            &mut self.live,
+            &mut self.ask_after,
+            |prior| ask_program(&program, now, prior.is_some()),
+        );
+        (self.live.clone(), busy)
+    }
+
+    #[cfg(test)]
     fn read_with(
         &mut self,
         now: i64,
@@ -46,28 +68,39 @@ impl Reader {
     }
 }
 
-/// The live figures from `agy usage --json`, and how long to wait before
-/// asking again.
-fn ask(now: i64) -> (Option<Usage>, i64) {
-    let Some(program) = find_binary() else {
-        return (None, retry_after(0));
-    };
-    let Some(output) = run_command(&program, &["usage", "--json"], TIMEOUT) else {
-        return (None, retry_after(0));
-    };
-    let as_of = unix_now().max(now);
-    let usage = serde_json::from_str::<Value>(output.trim())
-        .ok()
-        .and_then(|body| parse(&body, as_of));
+/// The live figures from `agy usage --json`, and when it may be asked again.
+fn ask_program(program: &Path, now: i64, has_prior: bool) -> FetchOutcome {
+    let usage = run_command(program, &["usage", "--json"], TIMEOUT)
+        .and_then(|output| parse_json(&output))
+        .and_then(|body| parse(&body, unix_now().max(now)));
+    let fetched_at = usage.as_ref().map_or(now, |usage| usage.as_of);
     let wait = if usage.is_some() {
         retry_after(200)
+    } else if has_prior {
+        RETRY_REFRESH_SECS
     } else {
-        retry_after(0)
+        RETRY_INITIAL_SECS
     };
-    (usage, wait)
+    FetchOutcome {
+        usage,
+        ask_after: fetched_at.max(now) + wait,
+    }
 }
 
-/// Where the `agy` binary lives: on `$PATH`, or `~/.local/bin/agy`.
+/// Parses JSON from `agy usage --json`, tolerating leading or trailing noise lines.
+fn parse_json(output: &str) -> Option<Value> {
+    let trimmed = output.trim();
+    if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
+        return Some(value);
+    }
+    let start = trimmed.find('{')?;
+    let end = trimmed.rfind('}')?;
+    (start < end)
+        .then(|| serde_json::from_str::<Value>(&trimmed[start..=end]).ok())
+        .flatten()
+}
+
+/// Where the `agy` binary lives: on `$PATH`, or common install locations.
 fn find_binary() -> Option<PathBuf> {
     let names: &[&str] = if cfg!(windows) {
         &["agy.exe", "agy.cmd", "agy"]
@@ -79,8 +112,17 @@ fn find_binary() -> Option<PathBuf> {
         .as_deref()
         .into_iter()
         .flat_map(std::env::split_paths);
-    let fallback = files::home().map(|home| home.join(".local").join("bin"));
-    find_in_dirs(path_dirs.chain(fallback), names)
+    let mut fallbacks = Vec::new();
+    if let Some(home) = files::home() {
+        fallbacks.push(home.join(".local").join("bin"));
+        fallbacks.push(home.join(".antigravity").join("antigravity").join("bin"));
+    }
+    #[cfg(unix)]
+    {
+        fallbacks.push(PathBuf::from("/opt/homebrew/bin"));
+        fallbacks.push(PathBuf::from("/usr/local/bin"));
+    }
+    find_in_dirs(path_dirs.chain(fallbacks), names)
 }
 
 fn find_in_dirs(dirs: impl IntoIterator<Item = PathBuf>, names: &[&str]) -> Option<PathBuf> {
@@ -558,5 +600,26 @@ mod tests {
         );
         assert_eq!(slow, None);
         assert!(start.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn parses_json_even_with_leading_or_trailing_noise() {
+        let noisy = format!("notice: checking quota\n{ANSWER}\ndone\n");
+        let body = parse_json(&noisy).unwrap();
+        let usage = parse(&body, 1_796_643_103).unwrap();
+        assert_eq!(usage.windows.len(), 2);
+        assert!(parse_json("no json here").is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn retries_quickly_after_a_startup_failure_when_binary_fails() {
+        let outcome = ask_program(Path::new("/usr/bin/false"), 1000, false);
+        assert_eq!(outcome.usage, None);
+        assert_eq!(outcome.ask_after, 1000 + RETRY_INITIAL_SECS);
+
+        let refresh = ask_program(Path::new("/usr/bin/false"), 1000, true);
+        assert_eq!(refresh.usage, None);
+        assert_eq!(refresh.ask_after, 1000 + RETRY_REFRESH_SECS);
     }
 }
