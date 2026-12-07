@@ -64,7 +64,7 @@ struct Cli {
     #[arg(long)]
     no_cores: bool,
 
-    /// Hide the Claude and Codex usage limits, and do not read them
+    /// Hide the Claude, Codex and Antigravity usage limits, and do not read them
     #[arg(long)]
     no_limits: bool,
 

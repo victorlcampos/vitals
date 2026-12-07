@@ -658,6 +658,16 @@ mod tests {
                 cores: 1,
                 ..content()
             },
+            Content {
+                limits: [2, 2, 2, 0],
+                limit_used: [
+                    [570, 310, 0, 0, 0, 0, 0, 0],
+                    [120, 860, 0, 0, 0, 0, 0, 0],
+                    [240, 80, 0, 0, 0, 0, 0, 0],
+                    [0; 8],
+                ],
+                ..content()
+            },
         ];
         for content in variants {
             for width in (0..=320).step_by(7) {
@@ -802,6 +812,40 @@ mod tests {
         assert_eq!(
             items,
             [Item::Limit(0, 0), Item::Limit(0, 1), Item::Limit(1, 0)]
+        );
+    }
+
+    #[test]
+    fn three_tools_keep_the_worst_quotas_in_place() {
+        let content = Content {
+            limits: [2, 2, 2, 0],
+            limit_used: [
+                [200, 990, 0, 0, 0, 0, 0, 0],
+                [310, 120, 0, 0, 0, 0, 0, 0],
+                [650, 40, 0, 0, 0, 0, 0, 0],
+                [0; 8],
+            ],
+            ..content()
+        };
+        assert_eq!(bare_items(&content, 1), [Item::Limit(0, 1)]);
+        assert_eq!(
+            bare_items(&content, 2),
+            [Item::Limit(0, 1), Item::Limit(2, 0)]
+        );
+        assert_eq!(
+            bare_items(&content, 3),
+            [Item::Limit(0, 1), Item::Limit(1, 0), Item::Limit(2, 0)]
+        );
+
+        let area = Rect::new(0, 0, 40, 5);
+        let (panels, _, _) = fill_boxed(&[Kind::Limits], area, &content).unwrap();
+        let items: Vec<Item> = panels
+            .into_iter()
+            .flat_map(|panel| panel.items.into_iter().map(|(item, _)| item))
+            .collect();
+        assert_eq!(
+            items,
+            [Item::Limit(0, 1), Item::Limit(1, 0), Item::Limit(2, 0)]
         );
     }
 

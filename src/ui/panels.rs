@@ -72,14 +72,27 @@ pub fn bare_label(ctx: &Ctx, item: Item) -> Option<String> {
         Item::Limit(tool, window) => {
             let usage = ctx.app.limits.get(tool)?;
             let window = usage.windows.get(window)?;
-            let span = match (&window.model, window.period) {
-                (Some(model), _) => model.clone(),
-                (None, Period::Session) => "5h".to_owned(),
-                (None, Period::Week) => "7d".to_owned(),
-                (None, Period::Month) => "30d".to_owned(),
-                (None, Period::Minutes(minutes)) => format!("{}h", minutes / 60),
+            let period = match window.period {
+                Period::Session => "5h".to_owned(),
+                Period::Week => "7d".to_owned(),
+                Period::Month => "30d".to_owned(),
+                Period::Minutes(minutes) => format!("{}h", minutes / 60),
             };
-            Some(format!("{} {span}", usage.tool.name()))
+            let span = match &window.model {
+                Some(model)
+                    if usage
+                        .windows
+                        .iter()
+                        .filter(|other| other.model.as_deref() == Some(model.as_str()))
+                        .count()
+                        > 1 =>
+                {
+                    format!("{period} {model}")
+                }
+                Some(model) => model.clone(),
+                None => period,
+            };
+            Some(format!("{} {span}", usage.tool.short_name()))
         }
         _ => None,
     }
@@ -227,8 +240,14 @@ pub fn draw(
                 None => {
                     // Under its tool's line the name is not repeated.
                     let named = !items.iter().any(|&(item, _)| item == Item::LimitTool(tool));
-                    let name = named.then_some((tool, usage));
-                    limit(ctx, name, index, window, now, area, buf);
+                    let first = items.iter().find_map(|&(item, _)| match item {
+                        Item::Limit(shown_tool, shown_index) if shown_tool == tool => {
+                            Some(shown_index)
+                        }
+                        _ => None,
+                    }) == Some(index);
+                    let name = named.then_some((usage, first));
+                    limit(ctx, name, window, now, area, buf);
                 }
             }
         }
@@ -315,8 +334,7 @@ fn window_label(ctx: &Ctx, window: &Window) -> String {
 /// before the bar gets too thin.
 fn limit(
     ctx: &Ctx,
-    name: Option<(usize, &Usage)>,
-    index: usize,
+    name: Option<(&Usage, bool)>,
     window: &Window,
     now: i64,
     area: Rect,
@@ -329,7 +347,7 @@ fn limit(
         .app
         .limits
         .iter()
-        .map(|usage| usage.tool.name().width())
+        .map(|usage| usage.tool.short_name().width())
         .max()
         .unwrap_or(0);
     let label_width = ctx
@@ -342,11 +360,11 @@ fn limit(
         .unwrap_or(0);
     let mut spans = Vec::new();
     match name {
-        Some((_, usage)) if index == 0 => {
-            spans.push(Span::raw(pad(usage.tool.name(), name_width as u16)).bold());
+        Some((usage, true)) => {
+            spans.push(Span::raw(pad(usage.tool.short_name(), name_width as u16)).bold());
             spans.push(Span::raw(" "));
         }
-        Some(_) => spans.push(Span::raw(" ".repeat(name_width + 1))),
+        Some((_, false)) => spans.push(Span::raw(" ".repeat(name_width + 1))),
         None => spans.push(Span::raw("  ")),
     }
     spans.push(ctx.muted(pad(&window_label(ctx, window), label_width as u16)));
@@ -878,5 +896,68 @@ mod tests {
         assert_eq!(short_name(&disk("/")), "/");
         assert_eq!(short_name(&disk("/Volumes/Backup")), "Backup");
         assert_eq!(short_name(&disk("/home")), "home");
+    }
+
+    #[test]
+    fn bare_labels_distinguish_antigravity_windows_and_model_groups() {
+        use crate::limits::Tool;
+        let mut app = crate::demo::app(Lang::En);
+        let now = unix_now();
+        app.limits = vec![Usage {
+            tool: Tool::Antigravity,
+            plan: None,
+            windows: vec![
+                Window {
+                    period: Period::Session,
+                    used: 0.2,
+                    resets_at: Some(now + 3600),
+                    model: None,
+                },
+                Window {
+                    period: Period::Week,
+                    used: 0.1,
+                    resets_at: Some(now + 86_400),
+                    model: None,
+                },
+                Window {
+                    period: Period::Session,
+                    used: 0.4,
+                    resets_at: Some(now + 3600),
+                    model: Some("Claude/GPT".into()),
+                },
+                Window {
+                    period: Period::Week,
+                    used: 0.3,
+                    resets_at: Some(now + 86_400),
+                    model: Some("Claude/GPT".into()),
+                },
+            ],
+            source: Source::Live,
+            as_of: now,
+        }];
+        let sample = app.sample.as_ref().unwrap();
+        let ctx = Ctx {
+            app: &app,
+            sample,
+            palette: app.palette(),
+            text: app.lang.text(),
+            lang: app.lang,
+        };
+        assert_eq!(
+            bare_label(&ctx, Item::Limit(0, 0)).as_deref(),
+            Some("AGY 5h")
+        );
+        assert_eq!(
+            bare_label(&ctx, Item::Limit(0, 1)).as_deref(),
+            Some("AGY 7d")
+        );
+        assert_eq!(
+            bare_label(&ctx, Item::Limit(0, 2)).as_deref(),
+            Some("AGY 5h Claude/GPT")
+        );
+        assert_eq!(
+            bare_label(&ctx, Item::Limit(0, 3)).as_deref(),
+            Some("AGY 7d Claude/GPT")
+        );
     }
 }

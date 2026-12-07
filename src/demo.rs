@@ -93,13 +93,14 @@ pub fn sample() -> Sample {
 }
 
 /// Made-up usage limits: Claude figures asked just now, Codex figures a
-/// session saved a while ago.
+/// session saved a while ago, and Antigravity figures asked just now.
 pub fn limits() -> Vec<Usage> {
     let now = unix_now();
     let window = |period, used, resets_in: i64| Window {
         period,
         used,
-        resets_at: Some(now + resets_in),
+        // Half a minute of margin so a second tick does not change the displayed minute.
+        resets_at: Some(now + resets_in + 30),
         model: None,
     };
     vec![
@@ -122,6 +123,16 @@ pub fn limits() -> Vec<Usage> {
             ],
             source: Source::Saved,
             as_of: now - 25 * 60,
+        },
+        Usage {
+            tool: Tool::Antigravity,
+            plan: None,
+            windows: vec![
+                window(Period::Session, 0.24, 4 * 3600 + 15 * 60),
+                window(Period::Week, 0.08, 6 * 86_400 + 12 * 3600),
+            ],
+            source: Source::Live,
+            as_of: now,
         },
     ]
 }

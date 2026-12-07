@@ -2,10 +2,12 @@
 //! used: the 5-hour session and the week, and when each starts over.
 //!
 //! The live figures come from the addresses the tools themselves ask, with
-//! the login they keep on this computer; vitals only reads that login and
-//! never renews it, so it cannot log the tool out. When a login is missing or
-//! expired, the last figures the tool saved on disk stand in.
+//! the login they keep on this computer (or from the tool's own CLI); vitals
+//! only reads that login and never renews it, so it cannot log the tool out.
+//! When a login is missing or expired, the last figures the tool saved on disk
+//! stand in.
 
+mod antigravity;
 mod claude;
 mod codex;
 mod files;
@@ -25,6 +27,7 @@ pub const LIVE_FRESH_SECS: i64 = 300;
 pub enum Tool {
     Claude,
     Codex,
+    Antigravity,
 }
 
 impl Tool {
@@ -32,6 +35,16 @@ impl Tool {
         match self {
             Self::Claude => "Claude",
             Self::Codex => "Codex",
+            Self::Antigravity => "Antigravity",
+        }
+    }
+
+    /// Short label for bare lines and tight boxes where space is scarce.
+    pub fn short_name(self) -> &'static str {
+        match self {
+            Self::Claude => "Claude",
+            Self::Codex => "Codex",
+            Self::Antigravity => "AGY",
         }
     }
 }
@@ -123,15 +136,23 @@ pub fn read_once() -> Vec<Usage> {
 struct Readers {
     claude: claude::Reader,
     codex: codex::Reader,
+    antigravity: antigravity::Reader,
 }
 
 impl Readers {
     fn read(&mut self, agent: &ureq::Agent) -> Vec<Usage> {
         let now = unix_now();
-        [self.claude.read(agent, now), self.codex.read(agent, now)]
-            .into_iter()
-            .flatten()
-            .collect()
+        let (claude, codex, antigravity) = thread::scope(|scope| {
+            let claude = scope.spawn(|| self.claude.read(agent, now));
+            let codex = scope.spawn(|| self.codex.read(agent, now));
+            let antigravity = scope.spawn(|| self.antigravity.read(now));
+            (
+                claude.join().ok().flatten(),
+                codex.join().ok().flatten(),
+                antigravity.join().ok().flatten(),
+            )
+        });
+        [claude, codex, antigravity].into_iter().flatten().collect()
     }
 }
 

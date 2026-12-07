@@ -2,7 +2,7 @@
 
 A terminal monitor of CPU, memory, swap and disk space that fits any window:
 htop's header without the process list, plus how much of their usage limits
-Claude Code and Codex have used. CPU is the share of all cores together, so
+Claude Code, Codex and Antigravity have used. CPU is the share of all cores together, so
 8 of 10 cores fully busy is 80%, never 800%. 50 color themes; resize the pane
 and the layout follows; every setting is saved as you go.
 
@@ -19,28 +19,28 @@ and the layout follows; every setting is saved as you go.
 │                                                            ││                                                │
 │                                                            ││                                  ⣀⣀⣀⡀       ⢀⣀⣀│
 │                                                            ││⣤⣤⣶⣶⣶⣶⣦⣤⣤⣤⣤⣤⣤⣤⣶⣶⣶⣶⣾⣿⣿⣿⣶⣶⣶⣶⣶⣶⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│                                                            ││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│        ⣀⣀                                               ⣀⣤⣤││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│    ⣀⣤⣾⣿⣿⣿⣷⣆                                          ⢀⣤⣾⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│⣿⣷⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡀                                      ⣠⣴⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡄                                ⣀⣠⣤⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄                            ⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣆        ⣠⣶⣿⣿⣷⣦⡀         ⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│╰────────────────────────────────────────────────╯
-│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⡀   ⢀⣴⣾⣿⣿⣿⣿⣿⣿⣿⣷⣄     ⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│╭ Swap ───────────────────────────────────── 27% ╮
-│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣤⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││████████████▊░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│
-│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││819M of 3.0G · in 0B/s · out 48.0K/s            │
-│ 0 █████████▍  94%   4 ███▊░░░░░░  37%   8 ███▎░░░░░░  33%  ││                                                │
-│ 1 ████████▊░  88%   5 ██▉░░░░░░░  29%   9 ██▌░░░░░░░  25%  ││                                                │
-│ 2 ███████▏░░  71%   6 ██▏░░░░░░░  21%  10 █▎░░░░░░░░  12%  ││                                                │
+│     ⢀⣠⣤⣶⣦⣤⡀                                           ⢀⣠⣴⣾⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│⣶⣤⣤⣶⣾⣿⣿⣿⣿⣿⣿⣿⣦                                       ⢀⣠⣶⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡄                                ⣀⣠⣤⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣆           ⣀⣀⡀             ⣀⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡀     ⢀⣠⣶⣿⣿⣿⣿⣷⣦⣀       ⢀⣤⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣤⣤⣤⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣦⣄⣀⣀⣤⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│╰────────────────────────────────────────────────╯
+│ 0 █████████▍  94%   4 ███▊░░░░░░  37%   8 ███▎░░░░░░  33%  │╭ Swap ───────────────────────────────────── 27% ╮
+│ 1 ████████▊░  88%   5 ██▉░░░░░░░  29%   9 ██▌░░░░░░░  25%  ││████████████▊░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│
+│ 2 ███████▏░░  71%   6 ██▏░░░░░░░  21%  10 █▎░░░░░░░░  12%  ││819M of 3.0G · in 0B/s · out 48.0K/s            │
 │ 3 █████▎░░░░  52%   7 █▍░░░░░░░░  14%  11 ▊░░░░░░░░░   8%  ││                                                │
-╰────────────────────────────────────────────────────────────╯│⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣄⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀│
-╭ AI limits ─────────────────────────────────────────────────╮│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
-│Claude Max 5x · live                                        │╰────────────────────────────────────────────────╯
-│  session █████████▏░░░░░░  57%  resets 18:51 · in 1h 32m   │╭ Disks ─────────────────────────────────────────╮
-│  week    █████░░░░░░░░░░░  31%  resets Tue 20:19 · in 4d 3h││/               ███████████░░░░░  69%  291G free│
-│Codex Plus · 25m ago                                        ││  Macintosh HD · 635G of 926G · read 1.2M/s     │
-│  session █▉░░░░░░░░░░░░░░  12%  resets 20:39 · in 3h 20m   ││/Volumes/Backup ██████████████▌░  91%  169G free│
-│  week    █████████████▊░░  86%  resets Sun 23:19 · in 2d 6h││  Backup · 1.7T of 1.8T · read 0B/s · write 0B/s│
+╰────────────────────────────────────────────────────────────╯│                                                │
+╭ AI limits ─────────────────────────────────────────────────╮│                                                │
+│Claude Max 5x · live                                        ││                                                │
+│  session ████████▌░░░░░░  57%  resets 10:18 · in 1h 32m    ││⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣄⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀│
+│  week    ████▋░░░░░░░░░░  31%  resets Fri 11:46 · in 4d 3h ││⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+│Codex Plus · 25m ago                                        │╰────────────────────────────────────────────────╯
+│  session █▊░░░░░░░░░░░░░  12%  resets 12:06 · in 3h 20m    │╭ Disks ─────────────────────────────────────────╮
+│  week    ████████████▉░░  86%  resets Wed 14:46 · in 2d 6h ││/               ███████████░░░░░  69%  291G free│
+│Antigravity · live                                          ││  Macintosh HD · 635G of 926G · read 1.2M/s     │
+│  session ███▋░░░░░░░░░░░  24%  resets 13:01 · in 4h 15m    ││/Volumes/Backup ██████████████▌░  91%  169G free│
+│  week    █▎░░░░░░░░░░░░░   8%  resets Sun 20:46 · in 6d 12h││  Backup · 1.7T of 1.8T · read 0B/s · write 0B/s│
 ╰────────────────────────────────────────────────────────────╯╰────────────────────────────────────────────────╯
  t theme  v graph style  g graphs  c cores  l AI limits  +- interval  ? help  q quit
 ```
@@ -64,6 +64,8 @@ Claude 5h  57% █████████████████████�
 Claude 7d  31% █████████████▍░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 Codex 5h   12% █████▏░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 Codex 7d   86% █████████████████████████████████████░░░░░░
+AGY 5h     24% ██████████▍░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+AGY 7d      8% ███▌░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  t theme  v graph style  g graphs  c cores  l AI limits
 ```
 
@@ -96,8 +98,9 @@ percentage from green to yellow to red as it fills up.
 - **Swap**, and how fast pages move in and out of it.
 - **Disk space** of every disk, with read and write speed. The volumes of an
   APFS container share their space, so they show once.
-- **AI limits.** The 5-hour session and the week of Claude Code and Codex:
-  how much is used and when each starts over, as a time and a countdown.
+- **AI limits.** The 5-hour session and the week of Claude Code, Codex and
+  Antigravity: how much is used and when each starts over, as a time and a
+  countdown.
 - **Graphs** of CPU, memory and swap over the last minutes, in braille dots or
   blocks (`v`).
 - **Responsive.** Every way of placing the panels in columns is tried and the
@@ -217,13 +220,17 @@ much of each is used and when it starts over.
   Codex's `/status` asks, with the login in `~/.codex/auth.json`; otherwise it
   reads the figures of the last Codex session in `~/.codex/sessions`. Plans
   without a 5-hour window show only the week.
+- **Antigravity.** Every 3 minutes vitals runs `agy usage --json` (looked up
+  on `PATH`, then `~/.local/bin/agy`, with a 15-second timeout) to read the
+  5-hour and weekly quotas of Antigravity's Gemini models. Other model groups,
+  such as Claude and GPT models, show up once they count.
 - **OpenCode.** OpenCode Go has 5-hour, weekly and monthly limits, but they
   only show in the web console at opencode.ai: OpenCode keeps no copy on disk
   and offers no address to ask, so vitals cannot show them.
 
-The logins are only read to ask those two addresses; vitals keeps no copy and
-sends them nowhere else. `l` hides the panel and stops the asking;
-`--no-limits` starts without it.
+The logins are only read to ask those addresses (and `agy` uses its own login);
+vitals keeps no copy and sends them nowhere else. `l` hides the panel and stops
+the asking; `--no-limits` starts without it.
 
 ## Saved state
 
@@ -249,7 +256,7 @@ exec alacritty --class vitals -e vitals --state ~/.config/vitals/bar.json
 
 Monitor de terminal de CPU, memória, swap e espaço em disco que cabe em
 qualquer janela: o cabeçalho do htop sem a lista de processos, mais os limites
-de uso do Claude Code e do Codex. A CPU é a parte de todos os núcleos juntos:
+de uso do Claude Code, do Codex e do Antigravity. A CPU é a parte de todos os núcleos juntos:
 8 de 10 núcleos ocupados são 80%, nunca 800%. Mostra o tempo de CPU dividido
 como no htop (usuário, sistema, nice; iowait e steal no Linux), a carga média
 de 1, 5 e 15 minutos também como parte dos núcleos, processos, threads, tempo
@@ -257,10 +264,11 @@ ligado, temperatura e cada núcleo; a memória como o Monitor de Atividade conta
 no macOS (apps, fixa, comprimida, cache e pressão) ou como o htop no Linux; o
 swap e a velocidade de entrada e saída; o espaço livre de cada disco, com
 leitura e escrita. O painel *Limites de IA* mostra a janela de 5 horas (sessão)
-e a semanal do Claude Code e do Codex, quanto foi usado e quando cada uma
-renova, com a hora e quanto falta; os dados vêm dos mesmos endereços que o
-`/usage` do Claude e o `/status` do Codex consultam, com o login que eles
-guardam, que o vitals só lê e nunca renova. Os limites do OpenCode Go só
+e a semanal do Claude Code, do Codex e do Antigravity (`agy`), quanto foi usado
+e quando cada uma renova, com a hora e quanto falta; os dados do Claude e do
+Codex vêm dos mesmos endereços que o `/usage` e o `/status` consultam, com o
+login que eles guardam (que o vitals só lê e nunca renova), e os do Antigravity
+vêm de `agy usage --json`. Os limites do OpenCode Go só
 aparecem no console web do opencode.ai. `t` troca o tema entre 50 temas de
 editores, `v` o estilo do gráfico, `g` mostra ou esconde os gráficos, `c` os
 núcleos, `l` os limites de IA, `+` e `-` mudam o intervalo. O layout se

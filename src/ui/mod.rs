@@ -399,17 +399,20 @@ pub mod tests {
             "Memory",
             "Swap",
             "Disks",
+            "AI limits",
             "load",
             "processes",
             "threads",
             "user",
             "system",
             "pressure",
-            "free",
+            "635G of 926G",
             "up 3d 5h",
         ] {
             assert!(text.contains(wanted), "{wanted} missing:\n{text}");
         }
+        let wide = screen(&draw(&app, 100, 30));
+        assert!(wide.contains("free"), "free missing:\n{wide}");
     }
 
     #[test]
@@ -439,10 +442,12 @@ pub mod tests {
             "live",
             "Codex",
             "25m ago",
+            "Antigravity",
             "session",
             "week",
             "57%",
             "86%",
+            "24%",
             "in 1h 32m",
         ] {
             assert!(text.contains(wanted), "{wanted} missing:\n{text}");
@@ -451,6 +456,7 @@ pub mod tests {
         let text = screen(&draw(&app, 120, 40));
         for wanted in [
             "Limites de IA",
+            "Antigravity",
             "sessão",
             "semana",
             "renova",
@@ -495,9 +501,63 @@ pub mod tests {
         app.on_key(KeyEvent::new(KeyCode::Char('l'), KeyModifiers::NONE));
         let text = screen(&draw(&app, 120, 40));
         assert!(
-            !text.contains("Claude") && !text.contains("Codex"),
+            !text.contains("Claude")
+                && !text.contains("Codex")
+                && !text.contains("Antigravity")
+                && !text.contains("AGY"),
             "the key hint says AI limits, the panel is gone:\n{text}"
         );
+    }
+
+    #[test]
+    fn bare_lines_use_short_names_for_antigravity() {
+        let app = demo::app(Lang::En);
+        let text = screen(&draw(&app, 60, 18));
+        assert!(text.contains("AGY 5h"), "{text}");
+        assert!(text.contains("AGY 7d"), "{text}");
+    }
+
+    #[test]
+    fn a_short_box_names_every_tool_even_when_only_its_week_fits() {
+        use crate::limits::{Period, Source, Tool, Usage, Window, unix_now};
+        let now = unix_now();
+        let window = |period, used| Window {
+            period,
+            used,
+            resets_at: Some(now + 3600),
+            model: None,
+        };
+        let mut app = demo::app(Lang::En);
+        app.show_graphs = false;
+        app.show_cores = false;
+        app.limits = vec![
+            Usage {
+                tool: Tool::Claude,
+                plan: None,
+                windows: vec![window(Period::Session, 0.1), window(Period::Week, 0.99)],
+                source: Source::Live,
+                as_of: now,
+            },
+            Usage {
+                tool: Tool::Codex,
+                plan: None,
+                windows: vec![window(Period::Session, 0.1), window(Period::Week, 0.95)],
+                source: Source::Live,
+                as_of: now,
+            },
+            Usage {
+                tool: Tool::Antigravity,
+                plan: None,
+                windows: vec![window(Period::Session, 0.90), window(Period::Week, 0.1)],
+                source: Source::Live,
+                as_of: now,
+            },
+        ];
+        // A tight box where only 3 limit rows fit (no LimitTool headers).
+        let text = screen(&draw(&app, 80, 15));
+        for wanted in ["Claude", "Codex", "AGY", "99%", "95%", "90%"] {
+            assert!(text.contains(wanted), "{wanted} missing:\n{text}");
+        }
     }
 
     #[test]
